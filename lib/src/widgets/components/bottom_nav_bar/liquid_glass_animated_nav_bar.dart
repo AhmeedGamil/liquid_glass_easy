@@ -854,7 +854,11 @@ class _LiquidGlassAnimatedNavBarState extends State<LiquidGlassAnimatedNavBar>
     }
   }
 
+  // The overlay is a raw `Listener`, so it stays on the pointer's event path
+  // after this bar is unmounted: the rest of a pointer sequence goes to the
+  // hit-test path captured at pointer-down. From then on it is not ours.
   void _onPointerMove(PointerMoveEvent e) {
+    if (!mounted) return;
     if (!_fingerDown || e.pointer != _pointerId) return;
     final double rowX = e.localPosition.dx;
     _fingerRowX = rowX;
@@ -885,6 +889,7 @@ class _LiquidGlassAnimatedNavBarState extends State<LiquidGlassAnimatedNavBar>
   }
 
   void _onPointerEnd(int pointer, {bool cancelled = false}) {
+    if (!mounted) return;
     if (!_fingerDown || pointer != _pointerId) return;
     _fingerDown = false;
     if (!_scrubbing && !cancelled && _pressedSelected) {
