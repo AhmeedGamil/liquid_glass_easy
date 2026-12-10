@@ -694,6 +694,16 @@ class LiquidGlassFlexDriver extends ValueNotifier<LiquidGlassFlexDeform> {
   /// Whether a finger is currently on the lens.
   bool get isPressed => _down;
 
+  /// Set once [dispose] has run.
+  ///
+  /// A lens that leaves the tree while a finger is still on it goes on
+  /// receiving that finger's events: the rest of a pointer sequence is
+  /// dispatched along the hit-test path captured when the pointer went
+  /// down, and that path still holds the lens's `Listener`. Rather than
+  /// restart the ticker on a [vsync] whose State is already gone, a
+  /// disposed driver ignores the finger.
+  bool _disposed = false;
+
   /// Begins a press. [local] is the touch position in lens-local
   /// coordinates, [size] the lens's rest size, and [pointer] the id of the
   /// finger — `PointerEvent.pointer`.
@@ -701,6 +711,7 @@ class LiquidGlassFlexDriver extends ValueNotifier<LiquidGlassFlexDeform> {
   /// A second finger landing on a lens that is already held is ignored: see
   /// [_owner].
   void down(Offset local, Size size, {required int pointer}) {
+    if (_disposed) return;
     if (_down && pointer != _owner) return;
     _owner = pointer;
     restSize = size;
@@ -720,6 +731,7 @@ class LiquidGlassFlexDriver extends ValueNotifier<LiquidGlassFlexDeform> {
   /// Accumulates a drag delta. No-op unless [pointer] is the finger that
   /// owns the active press — another finger's travel is not this lens's.
   void move(Offset delta, {required int pointer}) {
+    if (_disposed) return;
     if (!_down || pointer != _owner) return;
     _pull += delta;
     _retarget();
@@ -736,6 +748,7 @@ class LiquidGlassFlexDriver extends ValueNotifier<LiquidGlassFlexDeform> {
   /// Only the owning [pointer] can end the press. Another finger lifting off
   /// a lens it never held leaves the deformation exactly where it is.
   void up({required int pointer}) {
+    if (_disposed) return;
     if (!_down || pointer != _owner) return;
     final bool wasTap = _pull.distance <= kTouchSlop &&
         DateTime.now().difference(_downAt) <= kLongPressTimeout;
@@ -994,6 +1007,7 @@ class LiquidGlassFlexDriver extends ValueNotifier<LiquidGlassFlexDeform> {
 
   @override
   void dispose() {
+    _disposed = true;
     // Stop before disposing: `Ticker.dispose` asserts when it is still
     // active, which is exactly the case if the lens is removed from the
     // tree mid-press.
