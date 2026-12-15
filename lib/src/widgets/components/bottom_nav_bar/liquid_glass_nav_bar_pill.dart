@@ -169,6 +169,7 @@ LiquidGlass buildLiquidGlassBottomNavCapsule({
           ),
       width: layout.width,
       height: layout.height,
+      outOfBoundaries: true,
     ),
     shape: shape ??
         LiquidGlassLitShape(
