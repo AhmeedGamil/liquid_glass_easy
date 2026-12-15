@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../liquid_glass_tab_item.dart' show LiquidGlassTabBarItem;
@@ -179,21 +181,30 @@ class LiquidGlassAnimatedBottomNavBarShell extends StatelessWidget {
     );
 
     final double effBottom = bottom ?? layout.bottomMargin;
+    final double padBottom = math.max(effBottom, 0.0);
+    final Offset offscreenShift = Offset(
+      left == null ? 0.0 : math.min(left!, 0.0),
+      -math.min(effBottom, 0.0),
+    );
+    final Widget placed = offscreenShift == Offset.zero
+        ? innerStack
+        : Transform.translate(offset: offscreenShift, child: innerStack);
     if (left != null) {
       // Absolute bottom-left placement (honors a custom bar position).
       return Align(
         alignment: Alignment.bottomLeft,
         child: Padding(
-          padding: EdgeInsets.only(left: left!, bottom: effBottom),
-          child: innerStack,
+          padding:
+              EdgeInsets.only(left: math.max(left!, 0.0), bottom: padBottom),
+          child: placed,
         ),
       );
     }
     return Align(
       alignment: Alignment.bottomCenter,
       child: Padding(
-        padding: EdgeInsets.only(bottom: effBottom),
-        child: innerStack,
+        padding: EdgeInsets.only(bottom: padBottom),
+        child: placed,
       ),
     );
   }
